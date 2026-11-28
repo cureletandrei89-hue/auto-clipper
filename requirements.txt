@@ -1,0 +1,31 @@
+# Versiuni fixate: ClipsAI (ultimul commit ianuarie 2024) nu merge cu
+# versiunile noi de transformers, mediapipe sau numpy.
+# Instalare: install.ps1 (Windows) sau install.sh (Linux/macOS).
+# clipsai și facenet-pytorch se instalează separat, cu --no-deps.
+torch==2.5.1
+torchaudio==2.5.1
+torchvision==0.20.1
+whisperx==3.3.1
+pyannote.audio==3.3.2
+mediapipe==0.10.21
+numpy<2
+transformers==4.46.3
+sentence-transformers==3.3.1
+huggingface_hub<0.26
+tokenizers<0.21
+av
+matplotlib
+nltk
+opencv-python
+pandas
+psutil
+pynvml
+scenedetect
+scikit-learn
+scipy
+yt-dlp[default]
+deno
+requests
+python-dotenv
+python-magic-bin==0.4.14; sys_platform == "win32"
+python-magic; sys_platform != "win32"

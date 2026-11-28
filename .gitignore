@@ -1,5 +1,7 @@
+.env
+.venv/
+downloads/
+output/
 clipenv/
-clips/
-*.mp4
-*.wav
 __pycache__/
+*.pyc

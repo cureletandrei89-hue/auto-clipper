@@ -1,48 +1,60 @@
 # clipper
 
-Transformă un video lung (podcast, interviu, discurs) în clipuri scurte verticale (9:16), automat.
+Pipeline automat: video lung → clipuri verticale 9:16 → postări în Postiz (TikTok, Instagram, YouTube Shorts...).
 
 ```
-video lung ─► transcriere (WhisperX) ─► găsire clipuri (ClipsAI) ─► tăiere (ffmpeg) ─► 9:16
+[A] yt-dlp ─► downloads\<id>.mp4
+[B] ClipsAI: Transcriber ─► ClipFinder ─► ffmpeg ─► resize 9:16 ─► output\<id>\clip_01.mp4 + metadata.json
+[C] Postiz API: /upload ─► /posts (draft sau programat) pe POSTIZ_INTEGRATION_IDS
 ```
 
-## Instalare
+## Instalare (Windows, PowerShell)
 
-Ai nevoie de: Python 3.9+, [ffmpeg](https://ffmpeg.org/download.html) și libmagic
-(Linux: `apt install libmagic1`, macOS: `brew install libmagic`).
+Necesită Python 3.11 (`winget install Python.Python.3.11`) și ffmpeg (`winget install Gyan.FFmpeg`).
 
-```bash
-./install.sh            # creează mediul în ./clipenv (câțiva GB: torch, modele)
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1          # CPU
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Cuda    # placă video NVIDIA (mult mai rapid)
+```
+
+Linux/macOS: `./install.sh`.
+
+## Configurare
+
+Completează `.env` (vezi comentariile din `.env.example`), apoi află ID-urile canalelor:
+
+```powershell
+.venv\Scripts\python.exe list_channels.py
 ```
 
 ## Folosire
 
-```bash
-clipenv/bin/python clip.py video.mp4 -o clipuri --lang ro --model small
-clipenv/bin/python clip.py "https://www.youtube.com/watch?v=..." -o clipuri
+```powershell
+.venv\Scripts\python.exe pipeline.py --url "https://www.youtube.com/watch?v=..." --dry-run
+.venv\Scripts\python.exe pipeline.py --url "https://youtu.be/..." --lang ro --model small
+.venv\Scripts\python.exe pipeline.py --url "https://youtu.be/..." --post-type schedule --every-hours 24
+.venv\Scripts\python.exe pipeline.py --url "C:\Videos\podcast.mp4"
 ```
+
+Din Claude Code: `/clip <URL>`.
 
 | Opțiune | Ce face | Implicit |
 |---|---|---|
-| `-o` | folderul de ieșire | `clips` |
-| `--model` | modelul Whisper: `tiny`, `base`, `small`, `medium`, `large-v2` | `base` |
-| `--lang` | limba audio (`ro`, `en`...) | detectare automată |
-| `--min` / `--max` | durata unui clip, în secunde | 15 / 90 |
-| `--top` | câte clipuri să păstreze, maxim | 10 |
-| `--no-vertical` | păstrează formatul original | — |
+| `--dry-run` | oprește înainte de Postiz | — |
+| `--model` | Whisper: `tiny`, `base`, `small`, `medium`, `large-v2` | `base` |
+| `--lang` | limba audio (`ro`, `en`...) | auto |
+| `--min` / `--max` | durata unui clip (s) | 15 / 90 |
+| `--top` | numărul maxim de clipuri | 10 |
+| `--post-type` | `draft` sau `schedule` | `draft` |
+| `--first-in-hours` / `--every-hours` | programare: primul clip peste N ore, apoi la fiecare N ore | 1 / 24 |
+| `--skip-clipping` | refolosește clipurile existente, rulează doar pasul C | — |
 
-Rezultat: `clip_01.mp4`, `clip_01_vertical.mp4`, ... și `clips.json` cu timpii și textul fiecărui clip.
-
-### Încadrare care urmărește vorbitorul
-
-Fără setări, varianta verticală e un crop pe centru. Pentru încadrare după cine vorbește:
-1. acceptă termenii modelului [pyannote/speaker-diarization-3.0](https://huggingface.co/pyannote/speaker-diarization-3.0) pe Hugging Face;
-2. creează un token la https://huggingface.co/settings/tokens;
-3. `export HF_TOKEN=...` înainte de a rula scriptul.
+Rularea repetată nu trimite de două ori: clipurile deja trimise sunt marcate în `metadata.json`.
 
 ## Note
 
-- ClipsAI funcționează bine pe conținut cu multă vorbire, nu pe gaming sau muzică.
-- ClipsAI nu mai e întreținut (ultimul commit: ianuarie 2024), de aceea `install.sh` fixează versiuni vechi, compatibile, de torch, transformers și mediapipe.
-- YouTube blochează descărcările de pe servere cloud. Rulează local, sau descarcă video-ul separat și dă scriptului fișierul.
-- Pe CPU transcrierea e lentă; cu o placă video NVIDIA e mult mai rapidă.
+- ClipsAI nu mai e întreținut (ultimul commit: ianuarie 2024), de aceea `requirements.txt` fixează versiuni compatibile de torch, transformers, mediapipe și numpy.
+- Pe Windows se folosește `python-magic-bin` (include libmagic); pe Linux/macOS, `python-magic`.
+- Fără `HF_TOKEN`, varianta 9:16 e un crop pe centru. Cu token (și termenii [pyannote/speaker-diarization-3.0](https://huggingface.co/pyannote/speaker-diarization-3.0) acceptați), încadrarea urmărește vorbitorul.
+- ClipsAI merge bine pe conținut cu multă vorbire (podcast, interviu), nu pe gaming sau muzică.
+- Dacă YouTube cere „Sign in to confirm you're not a bot”, adaugă cookies în yt-dlp sau dă scriptului un fișier local.
