@@ -38,6 +38,14 @@ Completează `.env` (vezi comentariile din `.env.example`), apoi află ID-urile 
 
 Din Claude Code: `/clip <URL>`.
 
+### Un singur TikTok dintr-un fragment ales manual
+
+```powershell
+.venv\Scripts\python.exe make_tiktok.py --input "D:\Podcast\podcast.mp4" --start 12:09 --end 12:46
+```
+
+Rezultă `output\tiktok\tiktok.mp4` (9:16, subtitrare în română cu cuvinte-cheie evidențiate, hook în primele 3 secunde), `subs.ass` (editabil în Notepad; după corecturi rulezi din nou cu `--reburn`) și `descriere.txt`.
+
 | Opțiune | Ce face | Implicit |
 |---|---|---|
 | `--dry-run` | oprește înainte de Postiz | — |
